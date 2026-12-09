@@ -19,6 +19,11 @@ Optional:
         - mssql_database_id (required)
         - schema_name (optional)
         - table_name (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -39,6 +44,93 @@ EOT
       schema_name       = optional(string)
       table_name        = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        length(v.name) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        v.job_step_index >= 1
+      )
+    ])
+    error_message = "must be at least 1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        length(v.sql_script) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        v.initial_retry_interval_seconds == null || (v.initial_retry_interval_seconds >= 1 && v.initial_retry_interval_seconds <= 2147483)
+      )
+    ])
+    error_message = "must be between 1 and 2147483"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        v.maximum_retry_interval_seconds == null || (v.maximum_retry_interval_seconds >= 1 && v.maximum_retry_interval_seconds <= 2147483)
+      )
+    ])
+    error_message = "must be between 1 and 2147483"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        v.output_target == null || (length(v.output_target.table_name) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        v.output_target == null || (v.output_target.schema_name == null || (length(v.output_target.schema_name) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        v.retry_attempts == null || (v.retry_attempts >= 1 && v.retry_attempts <= 2147483647)
+      )
+    ])
+    error_message = "must be between 1 and 2147483647"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        v.retry_interval_backoff_multiplier == null || (v.retry_interval_backoff_multiplier >= 1)
+      )
+    ])
+    error_message = "must be at least 1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        v.timeout_seconds == null || (v.timeout_seconds >= 1 && v.timeout_seconds <= 2147483)
+      )
+    ])
+    error_message = "must be between 1 and 2147483"
+  }
+  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
