@@ -62,10 +62,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.mssql_job_steps : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.job_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        v.job_credential_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.job_credential_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
         v.job_step_index >= 1
       )
     ])
     error_message = "must be at least 1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.job_target_group_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -94,10 +118,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.mssql_job_steps : (
+        v.output_target == null || (can(regex("^(/[^/]+/[^/]+)+$", v.output_target.mssql_database_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
         v.output_target == null || (length(v.output_target.table_name) > 0)
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.mssql_job_steps : (
+        v.output_target == null || (v.output_target.job_credential_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.output_target.job_credential_id))))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -131,6 +171,5 @@ EOT
     ])
     error_message = "must be between 1 and 2147483"
   }
-  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
